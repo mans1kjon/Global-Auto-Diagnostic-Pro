@@ -1,0 +1,6 @@
+{
+  "name": "CyberDiag",
+  "description": "Intelligent automotive diagnostic terminal with AI OBD-II fault analysis, dashboard warning light recognition, voice command parsing, market value impact, and local history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
