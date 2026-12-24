@@ -44,7 +44,7 @@ jobs:
           sdkmanager "platforms;android-34"
           sdkmanager "build-tools;34.0.0"
 
-      - name: Generate Keystores
+      - name: Prepare Release Keystore & Print SHA-256
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
@@ -57,16 +57,26 @@ jobs:
             -validity 10000 \
             -noprompt
 
-          keytool -genkeypair -v \
-            -keystore my-upload-key.jks \
-            -storepass changeit123 \
-            -alias upload \
-            -keypass changeit123 \
-            -dname "CN=CyberDiag Release,O=CyberDiag,C=TJ" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -noprompt
+          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
+          else
+            keytool -genkeypair -v \
+              -keystore my-upload-key.jks \
+              -storepass changeit123 \
+              -alias upload \
+              -keypass changeit123 \
+              -dname "CN=CyberDiag Release,O=CyberDiag,C=TJ" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -noprompt
+            echo "=== SAVE THIS BASE64 TO GITHUB SECRET RELEASE_KEYSTORE_BASE64 ==="
+            base64 -w 0 my-upload-key.jks
+            echo ""
+          fi
+
+          echo "=== COPY THIS SHA-256 TO FIREBASE CONSOLE ==="
+          keytool -list -v -keystore my-upload-key.jks -storepass changeit123 -alias upload | grep "SHA256:"
 
       - name: Build Debug and Release APKs
         run: |
