@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "824971916189",
+    "project_id": "global-auto-diagnostic-pro",
+    "storage_bucket": "global-auto-diagnostic-pro.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:824971916189:android:47acafc779889598bef574",
+        "android_client_info": {
+          "package_name": "com.aistudio.cyberdiag.qtxmvr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUWxK70PB2d-AnX05gaNmrR_WE3UrOb-k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
