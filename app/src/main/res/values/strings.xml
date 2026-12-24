@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">CyberDiag</string>
+    <string name="recaptcha_site_key">6LdYB1AuAAAAAHVlHkROWqvb4KlwxJneH2rsdjvT</string>
 </resources>
