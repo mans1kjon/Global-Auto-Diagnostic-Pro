@@ -46,5 +46,13 @@ class ObdSessionRepository(context: Context) {
         }
     }
 
+    fun latestDtcSnapshot(): Pair<Long, List<String>>? {
+        val all = JSONArray(prefs.getString("sessions", "[]") ?: "[]")
+        if (all.length() == 0) return null
+        val item = all.getJSONObject(0)
+        val codes = item.optJSONArray("dtcs") ?: JSONArray()
+        return item.optLong("startedAt") to (0 until codes.length()).map { codes.optString(it) }
+    }
+
     fun exportJson(): String = prefs.getString("sessions", "[]") ?: "[]"
 }
