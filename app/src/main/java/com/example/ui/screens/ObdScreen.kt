@@ -1,0 +1,209 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.data.obd.Elm327Client
+import com.example.data.obd.ObdPidSnapshot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+fun ObdScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val adapter = remember { BluetoothAdapter.getDefaultAdapter() }
+    val client = remember { Elm327Client() }
+    var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
+    var selected by remember { mutableStateOf<BluetoothDevice?>(null) }
+    var connected by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Отключено. Выберите ранее сопряжённый ELM327.") }
+    var telemetry by remember { mutableStateOf(ObdPidSnapshot()) }
+    var dtcs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var permissionGranted by remember { mutableStateOf(Build.VERSION.SDK_INT < 31) }
+
+    fun refreshDevices() {
+        try {
+            devices = adapter?.bondedDevices?.sortedBy { it.name ?: it.address }?.toList().orEmpty()
+            status = if (devices.isEmpty()) "Нет сопряжённых устройств. Сначала подключите адаптер в настройках Bluetooth Android." else "Найдено устройств: ${devices.size}"
+        } catch (e: SecurityException) {
+            status = "Нет разрешения Bluetooth. Разрешите доступ и повторите."
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        permissionGranted = result.values.all { it }
+        if (permissionGranted) refreshDevices() else status = "Для работы требуется разрешение «Устройства поблизости»."
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            permissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+        } else {
+            permissionGranted = true
+            refreshDevices()
+        }
+    }
+
+    LaunchedEffect(connected) {
+        while (connected) {
+            try {
+                telemetry = client.readTelemetry()
+                status = "Подключено • данные ECU обновляются"
+            } catch (e: Exception) {
+                status = "Ошибка чтения ECU: ${e.localizedMessage ?: "нет ответа"}"
+            }
+            delay(1200)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { client.close() }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("OBD-II / ELM327", style = MaterialTheme.typography.headlineSmall)
+        Text("Bluetooth Classic (SPP). Поддерживаются сопряжённые адаптеры ELM327; BLE-адаптеры требуют отдельного GATT-драйвера.")
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (connected) "ПОДКЛЮЧЕНО" else "НЕ ПОДКЛЮЧЕНО", style = MaterialTheme.typography.titleMedium)
+                Text(status)
+                if (busy) CircularProgressIndicator()
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+            }) { Text("Настройки Bluetooth") }
+            OutlinedButton(onClick = {
+                if (Build.VERSION.SDK_INT >= 31 && !permissionGranted) {
+                    permissionLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+                } else refreshDevices()
+            }) { Text("Обновить список") }
+        }
+        if (!connected) {
+            Text("Сопряжённые устройства", style = MaterialTheme.typography.titleMedium)
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(devices, key = { it.address }) { device ->
+                    val name = try { device.name ?: "Bluetooth OBD" } catch (_: SecurityException) { "Bluetooth OBD" }
+                    Card(
+                        onClick = { selected = device },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selected?.address == device.address) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(name, style = MaterialTheme.typography.titleSmall)
+                            Text(device.address, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            Button(
+                enabled = selected != null && !busy && permissionGranted,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val device = selected ?: return@Button
+                    scope.launch {
+                        busy = true
+                        status = "Подключение и инициализация ELM327…"
+                        val result = client.connect(device)
+                        result.onSuccess {
+                            connected = true
+                            status = "Подключено. Проверяем связь с ECU…"
+                            try { dtcs = client.readTroubleCodes() } catch (_: Exception) { dtcs = emptyList() }
+                        }.onFailure {
+                            connected = false
+                            status = "Не удалось подключиться: ${it.localizedMessage ?: "проверьте адаптер"}"
+                            client.close()
+                        }
+                        busy = false
+                    }
+                }
+            ) { Text("Подключиться") }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    scope.launch {
+                        busy = true
+                        try { dtcs = client.readTroubleCodes(); status = "Коды неисправностей обновлены" }
+                        catch (e: Exception) { status = e.localizedMessage ?: "Ошибка чтения DTC" }
+                        busy = false
+                    }
+                }) { Text("Прочитать DTC") }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            client.clearTroubleCodes()
+                            dtcs = emptyList()
+                            status = "Команда очистки отправлена. Повторно прочитайте DTC и проверьте MIL."
+                        } catch (e: Exception) { status = e.localizedMessage ?: "Ошибка очистки" }
+                        busy = false
+                    }
+                }) { Text("Очистить DTC") }
+            }
+            Text("Текущие параметры", style = MaterialTheme.typography.titleMedium)
+            Metric("Обороты", telemetry.rpm?.let { "$it об/мин" } ?: "—")
+            Metric("Скорость", telemetry.speedKph?.let { "$it км/ч" } ?: "—")
+            Metric("Температура ОЖ", telemetry.coolantCelsius?.let { "$it °C" } ?: "—")
+            Metric("Нагрузка двигателя", telemetry.engineLoadPercent?.let { "%.1f %%".format(it) } ?: "—")
+            Metric("Напряжение ECU", telemetry.controlModuleVoltage?.let { "%.2f В".format(it) } ?: "—")
+            Divider()
+            Text("Коды неисправностей", style = MaterialTheme.typography.titleMedium)
+            Text(if (dtcs.isEmpty()) "Активные коды не получены" else dtcs.joinToString())
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { client.close(); connected = false; telemetry = ObdPidSnapshot(); status = "Отключено" }
+            ) { Text("Отключиться") }
+        }
+    }
+}
+
+@Composable
+private fun Metric(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
