@@ -31,7 +31,7 @@ class Elm327ParserTest {
 
     @Test fun parsesOxygenSensorVoltageAndTrim() {
         val sensor = Elm327Parser.parseOxygenSensor("41 14 80 80>", "O2 Sensor 1")
-        assertEquals(0.4, sensor!!.voltageVolts!!, 0.000001)
+        assertEquals(0.64, sensor!!.voltageVolts!!, 0.000001)
         assertEquals(0.0, sensor.shortTermFuelTrimPercent!!, 0.000001)
     }
 
