@@ -373,7 +373,10 @@ class DiagnosticAiRepository {
             appendLine("3. CAUSES: Return up to 3 most probable causes ordered by probabilityPercent descending.")
             appendLine("4. SAFETY & URGENCY: Populate safetyWarning ONLY if there is an immediate safety hazard (overheating, brake loss, fuel leak smell, zero oil pressure, steering/airbag failure). Set overallUrgency to CRITICAL when safetyWarning is present or major mechanical failure is imminent.")
             appendLine("5. DRIVEABILITY: Set driveabilityVerdict to CAN_DRIVE, CAUTION_TO_SERVICE, or TOW_TRUCK_ONLY with a clear driveabilityReason.")
-            appendLine("6. COST TIER & YOUTUBE: Set costTier (BUDGET, MODERATE, EXPENSIVE) without currency symbols, and craft a sharp youtubeQuery including year, make, model, and fault component.")
+            appendLine("6. MULTI-CODE CORRELATION: The symptoms field may contain several DTC codes and measured OBD-II live values. Analyze all codes together, identify shared power/ground/air/fuel causes, rank tests before parts replacement, and never diagnose a sensor from its code alone.")
+            appendLine("7. LIVE DATA: If RPM, coolant, voltage, load, oxygen sensor voltage or fuel trims are supplied in symptoms, compare them with plausible operating conditions. Distinguish unavailable PIDs from normal values. State when measurements are needed at idle, warm engine, or under load.")
+            appendLine("8. PARTS REPLACEMENT: Give a test-first sequence (wiring, connector, fuse, supply/ground, signal, related components) before recommending a new component.")
+            appendLine("9. COST TIER & YOUTUBE: Set costTier (BUDGET, MODERATE, EXPENSIVE) without currency symbols, and craft a sharp youtubeQuery including year, make, model, and fault component.")
         }
 
         val streamed = try {
