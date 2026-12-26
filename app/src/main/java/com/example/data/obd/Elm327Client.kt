@@ -76,6 +76,15 @@ class Elm327Client {
     suspend fun readTroubleCodes(): List<String> =
         Elm327Parser.parseTroubleCodes(command("03", 5000))
 
+    suspend fun readReadiness(): ReadinessStatus? =
+        Elm327Parser.parseReadiness(command("0101", 5000))
+
+    suspend fun readFreezeFrameRpm(): Int? =
+        Elm327Parser.parseFreezeFrameRpm(command("020C", 5000))
+
+    suspend fun readFreezeFrameCoolant(): Int? =
+        Elm327Parser.parseFreezeFramePid(command("0205", 5000))?.firstOrNull()?.minus(40)
+
     suspend fun clearTroubleCodes(): String = command("04", 5000)
 
     fun close() {
