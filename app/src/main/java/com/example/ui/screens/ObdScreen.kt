@@ -192,7 +192,7 @@ fun ObdScreen() {
             Text("Датчики кислорода / топливная коррекция", style = MaterialTheme.typography.titleMedium)
             if (telemetry.oxygenSensors.isEmpty()) Text("ECU не сообщил поддерживаемые PID кислородных датчиков.")
             telemetry.oxygenSensors.forEach { sensor ->
-                Metric(sensor.sensor, "U: \${sensor.voltageVolts?.let { "%.3f В".format(it) } ?: "—"} • STFT: \${sensor.shortTermFuelTrimPercent?.let { "%.1f %%".format(it) } ?: "—"}")
+                Metric(sensor.sensor, "U: ${sensor.voltageVolts?.let { "%.3f В".format(it) } ?: "—"} • STFT: ${sensor.shortTermFuelTrimPercent?.let { "%.1f %%".format(it) } ?: "—"}")
             }
             OutlinedButton(onClick = {
                 val now = System.currentTimeMillis()
