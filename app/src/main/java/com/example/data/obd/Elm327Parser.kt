@@ -9,7 +9,8 @@ object Elm327Parser {
         val cleaned = response
             .replace(">", " ")
             .replace("\r", " ")
-            .replace("\n", " ")
+            .replace("
+", " ")
             .uppercase()
         val tokens = cleaned.split(Regex("\\s+"))
             .filter { it.matches(Regex("[0-9A-F]{2}")) }
@@ -47,7 +48,37 @@ object Elm327Parser {
         return raw / 1000.0
     }
 
-    fun parseReadiness(response: String): ReadinessStatus? {\n        val data = parsePid(response, 0x01) ?: return null\n        if (data.size < 4) return null\n        val a = data[0]\n        val b = data[1]\n        val c = data[2]\n        val d = data[3]\n        return ReadinessStatus(\n            milOn = (a and 0x80) != 0,\n            storedDtcCount = a and 0x7F,\n            rawBytes = data.take(4).joinToString(" ") { "%02X".format(it) },\n            sparkSupportedMask = b, sparkIncompleteMask = c,\n            compressionSupportedMask = c, compressionIncompleteMask = d\n        )\n    }\n\n    fun parseFreezeFramePid(response: String, pid: Int): List<Int>? {\n        val bytes = payloadBytes(response)\n        val marker = listOf(0x42, pid)\n        val index = bytes.windowed(2).indexOfFirst { it == marker }\n        if (index < 0) return null\n        return bytes.drop(index + 2)\n    }\n\n    fun parseFreezeFrameRpm(response: String): Int? {\n        val data = parseFreezeFramePid(response, 0x0C) ?: return null\n        if (data.size < 2) return null\n        return (data[0] * 256 + data[1]) / 4\n    }\n\n    fun parseTroubleCodes(response: String): List<String> {
+    fun parseReadiness(response: String): ReadinessStatus? {
+        val data = parsePid(response, 0x01) ?: return null
+        if (data.size < 4) return null
+        val a = data[0]
+        val b = data[1]
+        val c = data[2]
+        val d = data[3]
+        return ReadinessStatus(
+            milOn = (a and 0x80) != 0,
+            storedDtcCount = a and 0x7F,
+            rawBytes = data.take(4).joinToString(" ") { "%02X".format(it) },
+            sparkSupportedMask = b, sparkIncompleteMask = c,
+            compressionSupportedMask = c, compressionIncompleteMask = d
+        )
+    }
+
+    fun parseFreezeFramePid(response: String, pid: Int): List<Int>? {
+        val bytes = payloadBytes(response)
+        val marker = listOf(0x42, pid)
+        val index = bytes.windowed(2).indexOfFirst { it == marker }
+        if (index < 0) return null
+        return bytes.drop(index + 2)
+    }
+
+    fun parseFreezeFrameRpm(response: String): Int? {
+        val data = parseFreezeFramePid(response, 0x0C) ?: return null
+        if (data.size < 2) return null
+        return (data[0] * 256 + data[1]) / 4
+    }
+
+    fun parseTroubleCodes(response: String): List<String> {
         val bytes = payloadBytes(response)
         val index = bytes.indexOf(0x43)
         if (index < 0) return emptyList()
