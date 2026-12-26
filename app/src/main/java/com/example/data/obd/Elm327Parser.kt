@@ -47,6 +47,24 @@ object Elm327Parser {
         return raw / 1000.0
     }
 
+    fun parseOxygenSensor(response: String, sensor: String): OxygenSensorReading? {
+        val pid = responsePid(response) ?: return null
+        if (pid !in 0x14..0x1B) return null
+        val data = parsePid(response, pid) ?: return null
+        if (data.size < 2) return null
+        return OxygenSensorReading(
+            sensor = sensor,
+            voltageVolts = data[0] / 200.0,
+            shortTermFuelTrimPercent = data[1] * 100.0 / 128.0 - 100.0
+        )
+    }
+
+    private fun responsePid(response: String): Int? {
+        val bytes = payloadBytes(response)
+        val marker = bytes.indexOf(0x41)
+        return bytes.getOrNull(marker + 1)
+    }
+
     fun parseReadiness(response: String): ReadinessStatus? {
         val data = parsePid(response, 0x01) ?: return null
         if (data.size < 4) return null
