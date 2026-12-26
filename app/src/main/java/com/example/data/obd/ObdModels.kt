@@ -1,0 +1,22 @@
+package com.example.data.obd
+
+data class ObdPidSnapshot(
+    val rpm: Int? = null,
+    val speedKph: Int? = null,
+    val coolantCelsius: Int? = null,
+    val engineLoadPercent: Double? = null,
+    val controlModuleVoltage: Double? = null
+)
+
+data class ObdConnectionState(
+    val connected: Boolean = false,
+    val adapterName: String? = null,
+    val status: String = "Disconnected",
+    val telemetry: ObdPidSnapshot = ObdPidSnapshot(),
+    val troubleCodes: List<String> = emptyList()
+)
+
+sealed class ObdResult<out T> {
+    data class Success<T>(val value: T) : ObdResult<T>()
+    data class Failure(val message: String, val cause: Throwable? = null) : ObdResult<Nothing>()
+}
