@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.data.obd.Elm327Client
 import com.example.data.obd.ObdPidSnapshot
+import com.example.data.obd.ObdSessionRepository
+import com.example.data.obd.ObdDiagnosticSession
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -48,6 +51,8 @@ fun ObdScreen() {
     val scope = rememberCoroutineScope()
     val adapter = remember { BluetoothAdapter.getDefaultAdapter() }
     val client = remember { Elm327Client() }
+    val sessionRepo = remember { ObdSessionRepository(context) }
+    var savedSessions by remember { mutableStateOf(sessionRepo.recentSessions()) }
     var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
     var selected by remember { mutableStateOf<BluetoothDevice?>(null) }
     var connected by remember { mutableStateOf(false) }
@@ -184,6 +189,32 @@ fun ObdScreen() {
             Metric("Нагрузка двигателя", telemetry.engineLoadPercent?.let { "%.1f %%".format(it) } ?: "—")
             Metric("Напряжение ECU", telemetry.controlModuleVoltage?.let { "%.2f В".format(it) } ?: "—")
             Divider()
+            Text("Датчики кислорода / топливная коррекция", style = MaterialTheme.typography.titleMedium)
+            if (telemetry.oxygenSensors.isEmpty()) Text("ECU не сообщил поддерживаемые PID кислородных датчиков.")
+            telemetry.oxygenSensors.forEach { sensor ->
+                Metric(sensor.sensor, "U: \${sensor.voltageVolts?.let { "%.3f В".format(it) } ?: "—"} • STFT: \${sensor.shortTermFuelTrimPercent?.let { "%.1f %%".format(it) } ?: "—"}")
+            }
+            OutlinedButton(onClick = {
+                val now = System.currentTimeMillis()
+                val readinessModel = runCatching { client.readReadiness() }.getOrNull()
+                val ffRpm = runCatching { client.readFreezeFrameRpm() }.getOrNull()
+                val ffCoolant = runCatching { client.readFreezeFrameCoolant() }.getOrNull()
+                sessionRepo.save(ObdDiagnosticSession(
+                    id = UUID.randomUUID().toString(),
+                    startedAt = now,
+                    adapterName = selected?.name ?: "ELM327",
+                    telemetry = telemetry,
+                    troubleCodes = dtcs,
+                    readiness = readinessModel,
+                    freezeFrameRpm = ffRpm,
+                    freezeFrameCoolantC = ffCoolant
+                ))
+                savedSessions = sessionRepo.recentSessions()
+                status = "Диагностическая сессия сохранена на устройстве"
+            }) { Text("Сохранить диагностическую сессию") }
+            Text("Последние сохранённые сессии", style = MaterialTheme.typography.titleMedium)
+            if (savedSessions.isEmpty()) Text("Сохранённых сессий пока нет.")
+            savedSessions.take(5).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
             Text("Мониторы готовности", style = MaterialTheme.typography.titleMedium)
             Text(readiness ?: "Данные readiness недоступны или ECU не поддерживает PID 01.")
             OutlinedButton(onClick = {
