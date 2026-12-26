@@ -72,7 +72,7 @@ class Elm327Client {
         val voltage = command("0142").let(Elm327Parser::parseVoltage)
         val oxygen = (0x14..0x1B).mapNotNull { pid ->
             val response = command("01%02X".format(pid), 2500)
-            Elm327Parser.parseOxygenSensor(response, "Bank ${if (pid <= 0x17) 1 else 2} Sensor ${(pid - 0x14) % 4 + 1}")
+            Elm327Parser.parseOxygenSensor(response, "O2 Sensor ${pid - 0x13}")
         }
         return ObdPidSnapshot(rpm, speed, coolant, load, voltage, oxygen)
     }
