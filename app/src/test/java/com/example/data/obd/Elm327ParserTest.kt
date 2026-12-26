@@ -29,6 +29,16 @@ class Elm327ParserTest {
         assertEquals(listOf("P0133", "P0301"), Elm327Parser.parseTroubleCodes("43 01 33 03 01"))
     }
 
+    @Test fun parsesOxygenSensorVoltageAndTrim() {
+        val sensor = Elm327Parser.parseOxygenSensor("41 14 80 80>", "O2 Sensor 1")
+        assertEquals(0.4, sensor!!.voltageVolts!!, 0.000001)
+        assertEquals(0.0, sensor.shortTermFuelTrimPercent!!, 0.000001)
+    }
+
+    @Test fun parsesFreezeFrameRpm() {
+        assertEquals(1726, Elm327Parser.parseFreezeFrameRpm("42 0C 1A F8>"))
+    }
+
     @Test fun returnsNullForMissingPid() {
         assertNull(Elm327Parser.parseRpm("NO DATA"))
     }
