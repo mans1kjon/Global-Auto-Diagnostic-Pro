@@ -53,7 +53,7 @@ fun ObdScreen() {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Отключено. Выберите ранее сопряжённый ELM327.") }
     var telemetry by remember { mutableStateOf(ObdPidSnapshot()) }
-    var dtcs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var dtcs by remember { mutableStateOf<List<String>>(emptyList()) }\n    var readiness by remember { mutableStateOf<String?>(null) }\n    var freezeFrame by remember { mutableStateOf<String?>(null) }
     var permissionGranted by remember { mutableStateOf(Build.VERSION.SDK_INT < 31) }
 
     fun refreshDevices() {
@@ -150,7 +150,7 @@ fun ObdScreen() {
                         result.onSuccess {
                             connected = true
                             status = "Подключено. Проверяем связь с ECU…"
-                            try { dtcs = client.readTroubleCodes() } catch (_: Exception) { dtcs = emptyList() }
+                            try { dtcs = client.readTroubleCodes() } catch (_: Exception) { dtcs = emptyList() }\n                try { readiness = client.readReadiness()?.let { "MIL: ${if (it.milOn) "ВКЛ" else "ВЫКЛ"} • сохранённых DTC: ${it.storedDtcCount} • байты: ${it.rawBytes}" } } catch (_: Exception) { readiness = null }
                         }.onFailure {
                             connected = false
                             status = "Не удалось подключиться: ${it.localizedMessage ?: "проверьте адаптер"}"
@@ -189,7 +189,7 @@ fun ObdScreen() {
             Metric("Нагрузка двигателя", telemetry.engineLoadPercent?.let { "%.1f %%".format(it) } ?: "—")
             Metric("Напряжение ECU", telemetry.controlModuleVoltage?.let { "%.2f В".format(it) } ?: "—")
             Divider()
-            Text("Коды неисправностей", style = MaterialTheme.typography.titleMedium)
+            Text("Мониторы готовности", style = MaterialTheme.typography.titleMedium)\n            Text(readiness ?: "Данные readiness недоступны или ECU не поддерживает PID 01.")\n            OutlinedButton(onClick = {\n                scope.launch {\n                    busy = true\n                    try {\n                        val rpm = client.readFreezeFrameRpm()\n                        val coolant = client.readFreezeFrameCoolant()\n                        freezeFrame = "Обороты: ${rpm?.let { "$it об/мин" } ?: "нет данных"} • ОЖ: ${coolant?.let { "$it °C" } ?: "нет данных"}"\n                    } catch (e: Exception) { freezeFrame = e.localizedMessage ?: "Freeze Frame недоступен" }\n                    busy = false\n                }\n            }) { Text("Прочитать Freeze Frame") }\n            freezeFrame?.let { Text(it) }\n            Text("Коды неисправностей", style = MaterialTheme.typography.titleMedium)
             Text(if (dtcs.isEmpty()) "Активные коды не получены" else dtcs.joinToString())
             Spacer(Modifier.height(4.dp))
             OutlinedButton(
