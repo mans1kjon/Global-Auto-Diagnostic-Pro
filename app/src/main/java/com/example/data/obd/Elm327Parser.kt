@@ -9,8 +9,7 @@ object Elm327Parser {
         val cleaned = response
             .replace(">", " ")
             .replace("\r", " ")
-            .replace("
-", " ")
+            .replace('\n', ' ')
             .uppercase()
         val tokens = cleaned.split(Regex("\\s+"))
             .filter { it.matches(Regex("[0-9A-F]{2}")) }
