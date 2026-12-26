@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Bluetooth\nimport androidx.compose.material.icons.outlined.Bluetooth\nimport androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Terminal
@@ -62,7 +62,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.domain.model.AppLanguage
 import com.example.localization.LocalizationProvider
 import com.example.ui.components.VoiceCommandDialog
-import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.ObdScreen\nimport com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.ReportScreen
 import com.example.ui.screens.TerminalScreen
 import com.example.ui.theme.CriticalRed
@@ -241,7 +241,7 @@ fun CyberDiagApp(
                                 onWhatsAppFallback = { viewModel.notifyMessage(strings.whatsappFallbackMessage) }
                             )
 
-                            TerminalTab.HISTORY -> {
+                            TerminalTab.OBD -> ObdScreen()\n\n                            TerminalTab.HISTORY -> {
                                 val historyItems by viewModel.historyItems.collectAsStateWithLifecycle()
                                 HistoryScreen(
                                     items = historyItems,
@@ -402,7 +402,7 @@ private fun tabMetadata(tab: TerminalTab, strings: com.example.localization.AppS
             Icons.Outlined.Assignment,
             "nav_report"
         )
-        TerminalTab.HISTORY -> TabMeta(
+        TerminalTab.OBD -> TabMeta(\n            "OBD-II",\n            Icons.Filled.Bluetooth,\n            Icons.Outlined.Bluetooth,\n            "nav_obd"\n        )\n        TerminalTab.HISTORY -> TabMeta(
             strings.tabHistory,
             Icons.Filled.History,
             Icons.Outlined.History,
