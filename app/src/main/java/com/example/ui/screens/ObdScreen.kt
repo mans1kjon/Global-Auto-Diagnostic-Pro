@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -56,6 +57,7 @@ fun ObdScreen() {
     var dtcs by remember { mutableStateOf<List<String>>(emptyList()) }
     var readiness by remember { mutableStateOf<String?>(null) }
     var freezeFrame by remember { mutableStateOf<String?>(null) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var permissionGranted by remember { mutableStateOf(Build.VERSION.SDK_INT < 31) }
 
     fun refreshDevices() {
@@ -173,17 +175,7 @@ fun ObdScreen() {
                         busy = false
                     }
                 }) { Text("Прочитать DTC") }
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        busy = true
-                        try {
-                            client.clearTroubleCodes()
-                            dtcs = emptyList()
-                            status = "Команда очистки отправлена. Повторно прочитайте DTC и проверьте MIL."
-                        } catch (e: Exception) { status = e.localizedMessage ?: "Ошибка очистки" }
-                        busy = false
-                    }
-                }) { Text("Очистить DTC") }
+                OutlinedButton(onClick = { showClearConfirm = true }) { Text("Очистить DTC") }
             }
             Text("Текущие параметры", style = MaterialTheme.typography.titleMedium)
             Metric("Обороты", telemetry.rpm?.let { "$it об/мин" } ?: "—")
@@ -215,6 +207,34 @@ fun ObdScreen() {
             ) { Text("Отключиться") }
         }
     }
+
+        if (showClearConfirm) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirm = false },
+                title = { Text("Очистить коды неисправностей?") },
+                text = { Text("Команда Mode 04 удалит сохранённые коды и может сбросить readiness-мониторы. Сначала сохраните отчёт и устраните причину неисправности.") },
+                confirmButton = {
+                    Button(onClick = {
+                        showClearConfirm = false
+                        scope.launch {
+                            busy = true
+                            try {
+                                client.clearTroubleCodes()
+                                dtcs = emptyList()
+                                readiness = null
+                                status = "Команда очистки отправлена. Повторно прочитайте DTC и проверьте индикатор MIL."
+                            } catch (e: Exception) {
+                                status = e.localizedMessage ?: "Ошибка очистки"
+                            }
+                            busy = false
+                        }
+                    }) { Text("Очистить") }
+                },
+                dismissButton = {
+                    OutlinedButton(onClick = { showClearConfirm = false }) { Text("Отмена") }
+                }
+            )
+        }
 }
 
 @Composable
