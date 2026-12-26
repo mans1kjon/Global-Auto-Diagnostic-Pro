@@ -83,7 +83,7 @@ class Elm327Client {
         Elm327Parser.parseFreezeFrameRpm(command("020C", 5000))
 
     suspend fun readFreezeFrameCoolant(): Int? =
-        Elm327Parser.parseFreezeFramePid(command("0205", 5000))?.firstOrNull()?.minus(40)
+        Elm327Parser.parseFreezeFramePid(command("0205", 5000), 0x05)?.firstOrNull()?.minus(40)
 
     suspend fun clearTroubleCodes(): String = command("04", 5000)
 
