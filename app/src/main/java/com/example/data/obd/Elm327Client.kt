@@ -58,7 +58,6 @@ class Elm327Client {
                 if (ch == -1 || ch.toChar() == '>') break
                 result.append(ch.toChar())
             } else {
-                if (result.isNotEmpty()) break
                 Thread.sleep(25)
             }
         }
