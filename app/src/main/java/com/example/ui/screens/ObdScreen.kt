@@ -197,24 +197,34 @@ fun ObdScreen() {
             telemetry.oxygenSensors.forEach { sensor ->
                 Metric(sensor.sensor, "U: ${sensor.voltageVolts?.let { "%.3f В".format(it) } ?: "—"} • STFT: ${sensor.shortTermFuelTrimPercent?.let { "%.1f %%".format(it) } ?: "—"}")
             }
-            OutlinedButton(onClick = {
-                val now = System.currentTimeMillis()
-                val readinessModel = runCatching { client.readReadiness() }.getOrNull()
-                val ffRpm = runCatching { client.readFreezeFrameRpm() }.getOrNull()
-                val ffCoolant = runCatching { client.readFreezeFrameCoolant() }.getOrNull()
-                sessionRepo.save(ObdDiagnosticSession(
-                    id = UUID.randomUUID().toString(),
-                    startedAt = now,
-                    adapterName = selected?.name ?: "ELM327",
-                    telemetry = telemetry,
-                    troubleCodes = dtcs,
-                    readiness = readinessModel,
-                    freezeFrameRpm = ffRpm,
-                    freezeFrameCoolantC = ffCoolant
-                ))
-                savedSessions = sessionRepo.recentSessions()
-                status = "Диагностическая сессия сохранена на устройстве"
-            }) { Text("Сохранить диагностическую сессию") }
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            val now = System.currentTimeMillis()
+                            val readinessModel = runCatching { client.readReadiness() }.getOrNull()
+                            val ffRpm = runCatching { client.readFreezeFrameRpm() }.getOrNull()
+                            val ffCoolant = runCatching { client.readFreezeFrameCoolant() }.getOrNull()
+                            sessionRepo.save(ObdDiagnosticSession(
+                                id = UUID.randomUUID().toString(),
+                                startedAt = now,
+                                adapterName = selected?.name ?: "ELM327",
+                                telemetry = telemetry,
+                                troubleCodes = dtcs,
+                                readiness = readinessModel,
+                                freezeFrameRpm = ffRpm,
+                                freezeFrameCoolantC = ffCoolant
+                            ))
+                            savedSessions = sessionRepo.recentSessions()
+                            status = "Диагностическая сессия сохранена на устройстве"
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            ) { Text("Сохранить диагностическую сессию") }
             Text("Последние сохранённые сессии", style = MaterialTheme.typography.titleMedium)
             if (savedSessions.isEmpty()) Text("Сохранённых сессий пока нет.")
             savedSessions.take(5).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
