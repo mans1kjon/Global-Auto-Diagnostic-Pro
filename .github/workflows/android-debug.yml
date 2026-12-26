@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/elm327-obd2
 
 permissions:
   contents: read
@@ -12,13 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      STORE_PASSWORD: changeit123
-      KEY_PASSWORD: changeit123
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -33,7 +27,6 @@ jobs:
         run: |
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_PATH"
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
@@ -41,54 +34,21 @@ jobs:
       - name: Install Android SDK packages
         run: |
           sdkmanager "platform-tools"
-          sdkmanager "platforms;android-34"
-          sdkmanager "build-tools;34.0.0"
+          sdkmanager "platforms;android-36.1"
+          sdkmanager "build-tools;36.0.0"
 
-      - name: Prepare Release Keystore & Print SHA-256
-        run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -noprompt
-
-          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > my-upload-key.jks
-          else
-            keytool -genkeypair -v \
-              -keystore my-upload-key.jks \
-              -storepass changeit123 \
-              -alias upload \
-              -keypass changeit123 \
-              -dname "CN=CyberDiag Release,O=CyberDiag,C=TJ" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -noprompt
-            echo "=== SAVE THIS BASE64 TO GITHUB SECRET RELEASE_KEYSTORE_BASE64 ==="
-            base64 -w 0 my-upload-key.jks
-            echo ""
-          fi
-
-          echo "=== COPY THIS SHA-256 TO FIREBASE CONSOLE ==="
-          keytool -list -v -keystore my-upload-key.jks -storepass changeit123 -alias upload | grep "SHA256:"
-
-      - name: Build Debug and Release APKs
+      - name: Run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug assembleRelease
+          ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Upload APKs
+      - name: Build Debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Global-Auto-Diagnostic-Pro
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          name: Global-Auto-Diagnostic-Pro-debug
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
