@@ -20,3 +20,13 @@ sealed class ObdResult<out T> {
     data class Success<T>(val value: T) : ObdResult<T>()
     data class Failure(val message: String, val cause: Throwable? = null) : ObdResult<Nothing>()
 }
+
+data class ReadinessStatus(
+    val milOn: Boolean,
+    val storedDtcCount: Int,
+    val rawBytes: String,
+    val sparkSupportedMask: Int,
+    val sparkIncompleteMask: Int,
+    val compressionSupportedMask: Int,
+    val compressionIncompleteMask: Int
+)
