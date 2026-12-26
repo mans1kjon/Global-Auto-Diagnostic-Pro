@@ -39,6 +39,7 @@ private const val TAG = "DiagnosticViewModel"
 enum class TerminalTab {
     TERMINAL,
     REPORT,
+    OBD,
     HISTORY
 }
 
