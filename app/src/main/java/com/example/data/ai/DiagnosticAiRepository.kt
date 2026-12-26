@@ -452,6 +452,7 @@ class DiagnosticAiRepository {
                 Identify every illuminated warning light or indicator symbol (e.g., Check Engine, Oil Pressure, ABS, Battery/Alternator, Coolant Temp, Airbag/SRS, TPMS, Glow Plug, Traction Control, Brake Warning).
                 Write all indicator names and the appendedSymptomsText strictly in ${language.aiLanguageName}.
                 If no warning lights are visible or the photo is unclear, state that clearly in appendedSymptomsText.
+                Separate clearly recognized symbols from uncertain interpretations. Never infer a fault code, failed component, wiring damage, spark plug condition, or part number unless it is legible and directly visible. Mention blur, glare, cropping, and low resolution as limitations. State what is actually visible and what cannot be reliably determined from this image.
                 """.trimIndent()
             )
         }
