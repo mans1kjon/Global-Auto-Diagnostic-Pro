@@ -41,6 +41,7 @@ import com.example.data.obd.Elm327Client
 import com.example.data.obd.ObdPidSnapshot
 import com.example.data.obd.ObdSessionRepository
 import com.example.data.obd.ObdDiagnosticSession
+import com.example.data.obd.ObdSafetyAdvisor
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -183,6 +184,8 @@ fun ObdScreen() {
                 OutlinedButton(onClick = { showClearConfirm = true }) { Text("Очистить DTC") }
             }
             Text("Текущие параметры", style = MaterialTheme.typography.titleMedium)
+            Text("Оценка риска по совокупности DTC и Live Data", style = MaterialTheme.typography.titleSmall)
+            ObdSafetyAdvisor.assess(telemetry, dtcs).forEach { finding -> Text("• $finding", color = MaterialTheme.colorScheme.error) }
             Metric("Обороты", telemetry.rpm?.let { "$it об/мин" } ?: "—")
             Metric("Скорость", telemetry.speedKph?.let { "$it км/ч" } ?: "—")
             Metric("Температура ОЖ", telemetry.coolantCelsius?.let { "$it °C" } ?: "—")
