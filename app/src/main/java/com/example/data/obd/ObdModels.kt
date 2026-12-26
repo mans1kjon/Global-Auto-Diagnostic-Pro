@@ -5,7 +5,8 @@ data class ObdPidSnapshot(
     val speedKph: Int? = null,
     val coolantCelsius: Int? = null,
     val engineLoadPercent: Double? = null,
-    val controlModuleVoltage: Double? = null
+    val controlModuleVoltage: Double? = null,
+    val oxygenSensors: List<OxygenSensorReading> = emptyList()
 )
 
 data class ObdConnectionState(
@@ -29,4 +30,21 @@ data class ReadinessStatus(
     val sparkIncompleteMask: Int,
     val compressionSupportedMask: Int,
     val compressionIncompleteMask: Int
+)
+
+data class OxygenSensorReading(
+    val sensor: String,
+    val voltageVolts: Double?,
+    val shortTermFuelTrimPercent: Double?
+)
+
+data class ObdDiagnosticSession(
+    val id: String,
+    val startedAt: Long,
+    val adapterName: String,
+    val telemetry: ObdPidSnapshot,
+    val troubleCodes: List<String>,
+    val readiness: ReadinessStatus?,
+    val freezeFrameRpm: Int?,
+    val freezeFrameCoolantC: Int?
 )
